@@ -26,8 +26,10 @@ async function run() {
     // Connect the client to the server	(optional starting in v4.7)
     await client.connect();
 
-    const db = client.db("campWellDB"); // name your database
+    const db = client.db("campWellDB");
     const usersCollection = db.collection("users");
+    const participantsCollection = db.collection("participants");
+    const campsCollection = db.collection("camps");
 
     console.log("Connected to MongoDB");
 
@@ -52,6 +54,13 @@ async function run() {
       } catch (error) {
         res.status(500).send({ message: "Failed to fetch users" });
       }
+    });
+
+    // add a camp api
+    app.post("/camps", async (req, res) => {
+      const newCamp = req.body;
+      const result = await campsCollection.insertOne(newCamp);
+      res.send(result);
     });
 
     // Send a ping to confirm a successful connection
