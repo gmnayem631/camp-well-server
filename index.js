@@ -75,6 +75,36 @@ async function run() {
       res.send(user);
     });
 
+    // the available camps api
+    app.get("/camps", async (req, res) => {
+      try {
+        const search = req.query.search || "";
+        const sortBy = req.query.sortBy || "";
+
+        const query = {
+          $or: [
+            { name: { $regex: search, $options: "i" } },
+            { location: { $regex: search, $options: "i" } },
+            { healthcareProfessional: { $regex: search, $options: "i" } },
+          ],
+        };
+
+        let sortQuery = {};
+        if (sortBy === "registered") sortQuery.participantCount = -1;
+        else if (sortBy === "fees") sortQuery.fees = 1;
+        else if (sortBy === "name") sortQuery.name = 1;
+
+        const camps = await campsCollection
+          .find(query)
+          .sort(sortQuery)
+          .toArray();
+        res.send(camps);
+      } catch (error) {
+        console.error("Error fetching camps:", error);
+        res.status(500).send({ message: "Failed to fetch camps" });
+      }
+    });
+
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
     console.log(
