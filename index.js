@@ -63,6 +63,18 @@ async function run() {
       res.send(result);
     });
 
+    // Get organizer profile by email api
+    app.get("/organizer/profile", async (req, res) => {
+      const email = req.query.email;
+      const user = await usersCollection.findOne({ email });
+
+      if (!user) {
+        return res.status(404).send({ message: "User not found" });
+      }
+
+      res.send(user);
+    });
+
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
     console.log(
