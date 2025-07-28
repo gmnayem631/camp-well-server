@@ -105,6 +105,14 @@ async function run() {
       }
     });
 
+    // camps api for CampDetails page
+    app.get("/camps/:id", async (req, res) => {
+      const id = req.params.id;
+      const camp = await campsCollection.findOne({ _id: new ObjectId(id) });
+      if (!camp) return res.status(404).send({ message: "Not Found" });
+      res.send(camp);
+    });
+
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
     console.log(
