@@ -118,6 +118,24 @@ async function run() {
       }
     });
 
+    // manage camps api
+    app.get("/organizer-camps", async (req, res) => {
+      const email = req.query.email;
+      const camps = await campsCollection
+        .find({ organizerEmail: email })
+        .toArray();
+      res.send(camps);
+    });
+
+    // delete camp api
+    app.delete("/delete-camp/:campId", async (req, res) => {
+      const campId = req.params.campId;
+      const result = await campsCollection.deleteOne({
+        _id: new ObjectId(campId),
+      });
+      res.send(result);
+    });
+
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
     console.log(
