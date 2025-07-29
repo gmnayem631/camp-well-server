@@ -312,6 +312,54 @@ async function run() {
       }
     });
 
+    // Get participant profile by email
+    app.get("/participants/profile", async (req, res) => {
+      const email = req.query.email;
+      if (!email) {
+        return res
+          .status(400)
+          .send({ message: "Email query parameter is required" });
+      }
+
+      try {
+        const participant = await participantsCollection.findOne({
+          participantEmail: email,
+        });
+        if (!participant) {
+          return res.status(404).send({ message: "Participant not found" });
+        }
+        res.send(participant);
+      } catch (error) {
+        console.error("Error fetching participant profile:", error);
+        res.status(500).send({ message: "Internal server error" });
+      }
+    });
+
+    // Update participant profile by email
+    app.put("/participants/profile/:email", async (req, res) => {
+      const email = req.params.email;
+      const updateData = req.body;
+
+      try {
+        // Make sure we do not update the email itself accidentally
+        delete updateData.participantEmail;
+
+        const result = await participantsCollection.updateOne(
+          { participantEmail: email },
+          { $set: updateData }
+        );
+
+        if (result.matchedCount === 0) {
+          return res.status(404).send({ message: "Participant not found" });
+        }
+
+        res.send({ message: "Profile updated successfully" });
+      } catch (error) {
+        console.error("Error updating participant profile:", error);
+        res.status(500).send({ message: "Internal server error" });
+      }
+    });
+
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
     console.log(
