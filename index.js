@@ -33,6 +33,11 @@ async function run() {
 
     console.log("Connected to MongoDB");
 
+    // custom middleware
+    // const verifyFirebaseToken = async (req, res, next) => {
+    //   console.log("headers in middleware", req.headers);
+    // };
+
     // all users api
     app.post("/users", async (req, res) => {
       const user = req.body;
@@ -105,6 +110,30 @@ async function run() {
       }
     });
 
+    // register participant
+    app.post("/participants", async (req, res) => {
+      const participant = req.body;
+
+      if (!participant?.participantEmail) {
+        return res.status(400).send({ message: "Missing required fields" });
+      }
+
+      try {
+        const result = await participantsCollection.insertOne(participant);
+
+        // Optional: Increment participantCount in camp
+        await campsCollection.updateOne(
+          { _id: new ObjectId(participant.campId) },
+          { $inc: { participantCount: 1 } }
+        );
+
+        res.send(result);
+      } catch (error) {
+        console.error("Failed to register participant:", error);
+        res.status(500).send({ message: "Internal Server Error" });
+      }
+    });
+
     // camps api for CampDetails page
     app.get("/camps/:id", async (req, res) => {
       const id = req.params.id;
@@ -174,6 +203,23 @@ async function run() {
         console.error(error);
         res.status(500).send({ message: "Server error" });
       }
+    });
+
+    app.get("/users/role/:email", async (req, res) => {
+      const email = req.params.email;
+      const user = await usersCollection.findOne({ email });
+
+      if (user) {
+        res.send({ role: user.role });
+      } else {
+        res.status(404).send({ message: "User not found" });
+      }
+    });
+
+    app.get("/users/:email", async (req, res) => {
+      const email = req.params.email;
+      const user = await usersCollection.findOne({ email });
+      res.send(user || {});
     });
 
     // Send a ping to confirm a successful connection
