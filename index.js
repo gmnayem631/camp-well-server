@@ -136,6 +136,46 @@ async function run() {
       res.send(result);
     });
 
+    // update camp api
+    app.patch("/update-camp/:id", async (req, res) => {
+      const { id } = req.params;
+      const updatedData = req.body;
+
+      try {
+        const result = await campsCollection.updateOne(
+          { _id: new ObjectId(id) },
+          { $set: updatedData }
+        );
+
+        if (result.modifiedCount > 0) {
+          return res.send({ success: true });
+        } else {
+          return res
+            .status(404)
+            .send({ message: "Camp not found or not modified" });
+        }
+      } catch (error) {
+        console.error(error);
+        res.status(500).send({ message: "Update failed" });
+      }
+    });
+
+    app.get("/update-camp/:id", async (req, res) => {
+      const { id } = req.params;
+      try {
+        const camp = await campsCollection.findOne({ _id: new ObjectId(id) });
+
+        if (!camp) {
+          return res.status(404).send({ message: "Camp not found" });
+        }
+
+        res.send(camp);
+      } catch (error) {
+        console.error(error);
+        res.status(500).send({ message: "Server error" });
+      }
+    });
+
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
     console.log(
