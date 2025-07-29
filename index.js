@@ -30,6 +30,7 @@ async function run() {
     const usersCollection = db.collection("users");
     const participantsCollection = db.collection("participants");
     const campsCollection = db.collection("camps");
+    const registeredCollection = db.collection("registered");
 
     console.log("Connected to MongoDB");
 
@@ -147,6 +148,20 @@ async function run() {
       }
     });
 
+    // Example: campRoutes.js or wherever you handle camp-related routes
+
+    app.get("/camps/:id", async (req, res) => {
+      const id = req.params.id;
+      try {
+        const camp = await campsCollection.findOne({ _id: new ObjectId(id) });
+        if (!camp) return res.status(404).send({ message: "Not Found" });
+        res.send(camp);
+      } catch (error) {
+        console.error("Error fetching camp by ID:", error);
+        res.status(500).send({ message: "Internal Server Error" });
+      }
+    });
+
     // manage camps api
     app.get("/organizer-camps", async (req, res) => {
       const email = req.query.email;
@@ -220,6 +235,81 @@ async function run() {
       const email = req.params.email;
       const user = await usersCollection.findOne({ email });
       res.send(user || {});
+    });
+
+    // GET /participants?email=user@example.com
+    app.get("/participants", async (req, res) => {
+      const participantEmail = req.query.email;
+
+      if (!participantEmail) {
+        return res
+          .status(400)
+          .send({ message: "Email query parameter is required" });
+      }
+
+      try {
+        // Fetch all participant records for this email
+        const participants = await participantsCollection
+          .find({ participantEmail })
+          .toArray();
+
+        res.send(participants);
+      } catch (error) {
+        console.error("Error fetching participant registrations:", error);
+        res
+          .status(500)
+          .send({ message: "Failed to fetch participant registrations" });
+      }
+    });
+    app.get("/api/registrations", async (req, res) => {
+      try {
+        const participants = await participantsCollection.find({}).toArray();
+        res.json(participants);
+      } catch (error) {
+        console.error("Failed to get participants", error);
+        res.status(500).json({ message: "Internal server error" });
+      }
+    });
+
+    // PATCH /api/registrations/:id
+    app.patch("/api/registrations/:id", async (req, res) => {
+      const { id } = req.params;
+      const { status } = req.body;
+
+      try {
+        // Step 1: Find the registration first
+        const registration = await participantsCollection.findOne({
+          _id: new ObjectId(id),
+        });
+        if (!registration) {
+          return res.status(404).json({ message: "Registration not found" });
+        }
+
+        // Step 2: Update status in the original collection
+        await participantsCollection.updateOne(
+          { _id: new ObjectId(id) },
+          { $set: { status } }
+        );
+
+        // Step 3: If confirmed, copy to registeredCollection
+        if (status === "confirmed") {
+          // Optional: Check if already exists to avoid duplicates
+          const exists = await registeredCollection.findOne({
+            _id: new ObjectId(id),
+          });
+          if (!exists) {
+            await registeredCollection.insertOne({
+              ...registration,
+              status: "confirmed",
+            });
+          }
+        }
+
+        res.json({ message: "Status updated successfully" });
+      } catch (err) {
+        console.error("Failed to update registration:", err);
+        res.status(500).json({ message: "Internal server error" });
+      }
     });
 
     // Send a ping to confirm a successful connection
