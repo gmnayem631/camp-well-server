@@ -140,6 +140,29 @@ async function run() {
       }
     });
 
+    app.delete("/participants/:id", async (req, res) => {
+      const id = req.params.id;
+
+      try {
+        if (!ObjectId.isValid(id)) {
+          return res.status(400).send({ message: "Invalid ID" });
+        }
+
+        const result = await participantsCollection.deleteOne({
+          _id: new ObjectId(id),
+        });
+
+        if (result.deletedCount === 0) {
+          return res.status(404).send({ message: "Not found" });
+        }
+
+        res.send({ message: "Deleted successfully" });
+      } catch (err) {
+        console.error("Error in DELETE /participants/:id", err);
+        res.status(500).send({ message: "Server error" });
+      }
+    });
+
     // camps api for CampDetails page
     app.get("/camps/:id", async (req, res) => {
       const id = req.params.id;
